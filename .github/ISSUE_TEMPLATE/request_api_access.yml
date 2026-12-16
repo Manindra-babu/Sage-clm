@@ -1,0 +1,41 @@
+name: Request API Access
+description: Request an API token to use Sage's System-1 decision-making endpoint in your project.
+title: "[API Access]: <Your Name / Project>"
+labels: ["api-access"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill out this form to request an API token for **Sage**. Once approved, your token and endpoint details will be sent to your contact email.
+  - type: input
+    id: name
+    attributes:
+      label: Your Name / Organization
+      placeholder: e.g., Alex / Acme Labs
+    validations:
+      required: true
+  - type: input
+    id: email
+    attributes:
+      label: Contact Email (for sending your API token privately)
+      placeholder: you@example.com
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Project / Use Case
+      description: Briefly describe what decisions or routing you want Sage to handle.
+      placeholder: e.g., Tool routing for a customer support agent...
+    validations:
+      required: true
+  - type: dropdown
+    id: volume
+    attributes:
+      label: Expected Usage Volume
+      options:
+        - Low (< 500 requests / day)
+        - Medium (500 - 5,000 requests / day)
+        - Testing / Demo only
+    validations:
+      required: true

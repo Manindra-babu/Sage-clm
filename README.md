@@ -37,6 +37,7 @@ Given a state (user query, tool context, or multi-turn agent trajectory) and a s
 ## Repository Layout
 
 ```text
+├── api/              # Token-gated FastAPI server & serverless Modal deployment
 ├── configs/          # YAML configs (sage_smoke, sage_pre, sage_mid, sage_post)
 ├── data/             # Dataset preparation and sharded batch loader
 ├── eval/             # Evaluation suite, collapse diagnostics, and SageRouter
@@ -104,7 +105,33 @@ Then open:
 - `http://localhost:8765` — **Sage Decision Tester** (custom situations, editable choices, live ranked probabilities)
 - `http://localhost:8765/dino.html` — **Sage Plays Dino** (live System-1 `JUMP` / `DUCK` / `RUN` autopilot)
 
-### 4. Run Tests
+### 4. Request API Access (Token-Gated Endpoint)
+
+Want to integrate **Sage** into your own application?
+
+1. Open an access request here: **[Request API Access](https://github.com/Manindra-babu/Sage-clm/issues/new?template=request_api_access.yml)**
+2. Once approved, you will receive an API token (`sage_sk_...`) and endpoint URL privately.
+3. Call `POST /v1/decide` from your project:
+
+```python
+import requests
+
+resp = requests.post(
+    "https://<your-endpoint>/v1/decide",
+    headers={"Authorization": "Bearer sage_sk_YOUR_TOKEN"},
+    json={
+        "state_text": "Check the live video stream from the front door camera at 1080p.",
+        "options": [
+            "get_camera_live_feed: Retrieves live security camera feed",
+            "send_email: Sends an email",
+            "get_stock_price: Get stock price",
+        ],
+    },
+)
+print(resp.json()["choice"], resp.json()["confidence"])
+```
+
+### 5. Run Tests
 
 ```bash
 pytest
