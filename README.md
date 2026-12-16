@@ -20,9 +20,13 @@ Given a state (user query, tool context, or multi-turn agent trajectory) and a s
 
 ## Architecture
 
-- **Backbone:** `Qwen/Qwen3-8B` (4096-d last-token L2-normalized embeddings, frozen during base pre/mid/post stages and adapted with PEFT LoRA for domain specialization)
-- **State Head (`model/state_fn.py`):** `4096 → 1536 (GELU) → 1536 (LayerNorm + GELU) → 512` → L2-normalized
-- **Action Head (`model/action_fn.py`):** `4096 → 1536 (GELU) → 1536 (LayerNorm + GELU) → 512` → L2-normalized
+- **Backbone:** `Qwen/Qwen3-8B` (`~7.57B` parameters without `lm_head`, 4096-d last-token L2-normalized embeddings; frozen during base pre/mid/post stages and adapted with PEFT LoRA for domain specialization)
+- **State Head (`model/state_fn.py`):** `4096 → 1536 (GELU) → 1536 (LayerNorm + GELU) → 512` → L2-normalized (`9.44M` params)
+- **Action Head (`model/action_fn.py`):** `4096 → 1536 (GELU) → 1536 (LayerNorm + GELU) → 512` → L2-normalized (`9.44M` params)
+- **Parameter Summary:**
+  - **Base Sage (Heads Only):** `~18.9M` trainable parameters (`StateHead` + `ActionHead` + `logit_scale`, `72.06 MB` checkpoint) over frozen `~7.57B` backbone
+  - **Tool Routing LoRA:** `15.34M` (`15,335,424`) trainable LoRA parameters (`0.20%` of `7.58B` total) + `18.9M` heads
+  - **Multi-Step Trajectory LoRA:** `43.65M` (`43,646,976`) trainable LoRA parameters (`0.57%` of `7.61B` total) + `18.9M` heads
 - **Training Objective (`losses/contrastive.py`):** Bidirectional symmetric InfoNCE with same-`doc_id` masking, learned temperature (`scale <= 100`), hard negatives in mid-training, and replay in post-training
 - **Confidence-Gated Routing (`eval/sage_router.py`):**
   - **System-1 Direct:** When `max(softmax_probs) >= confidence_threshold` (default `0.75`), Sage returns the top action immediately.
