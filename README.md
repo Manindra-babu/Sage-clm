@@ -13,12 +13,35 @@ Instead of generating slow token-by-token text, Sage scores every candidate acti
 2. Fill in your **name**, **contact email**, and **project use case**.
 3. Once your request is approved, your personal API token (`sage_sk_...`) and active endpoint URL will be sent to your email.
 
-### 2. Call Sage from Python
+### 2. Set Up Your Token in Your Project
+
+Once you receive your **API URL** and **API Token** (`sage_sk_...`) by email, store them in your project's `.env` file (never hardcode your token in public code):
+
+```env
+SAGE_API_URL=https://your-endpoint/v1/decide
+SAGE_API_TOKEN=sage_sk_your_token_here
+```
+
+Or export them in your terminal:
+
+```bash
+# Linux / macOS
+export SAGE_API_URL="https://your-endpoint/v1/decide"
+export SAGE_API_TOKEN="sage_sk_your_token_here"
+```
+```powershell
+# Windows PowerShell
+$env:SAGE_API_URL="https://your-endpoint/v1/decide"
+$env:SAGE_API_TOKEN="sage_sk_your_token_here"
+```
+
+### 3. Call Sage from Python
 ```python
+import os
 import requests
 
-API_URL = "https://<endpoint-from-email>/v1/decide"
-API_TOKEN = "sage_sk_your_token_here"
+API_URL = os.environ["SAGE_API_URL"]
+API_TOKEN = os.environ["SAGE_API_TOKEN"]
 
 response = requests.post(
     API_URL,
@@ -39,10 +62,31 @@ print("Decision:", data["choice"])
 print("Confidence:", f"{data['confidence'] * 100:.1f}%")
 ```
 
-### 3. Call Sage via `curl`
+### 4. Call Sage from JavaScript / Node.js
+```javascript
+const res = await fetch(process.env.SAGE_API_URL, {
+  method: "POST",
+  headers: {
+    "Authorization": `Bearer ${process.env.SAGE_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    state_text: "Restart the crashing payment-service pods in production.",
+    options: [
+      "k8s_rollout_restart: Restart a Kubernetes deployment",
+      "run_sql_query: Execute a read-only SQL query",
+      "send_email: Send an email notification",
+    ],
+  }),
+});
+const data = await res.json();
+console.log(data.choice, data.confidence);
+```
+
+### 5. Call Sage via `curl`
 ```bash
-curl -X POST "https://<endpoint-from-email>/v1/decide" \
-  -H "Authorization: Bearer sage_sk_your_token_here" \
+curl -X POST "$SAGE_API_URL" \
+  -H "Authorization: Bearer $SAGE_API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "state_text": "Restart the crashing payment-service pods in production.",
