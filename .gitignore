@@ -8,6 +8,16 @@ release_assets/
 *.npy
 *.parquet
 
+# Internal scripts, configs & exported data
+scripts/
+configs/
+data/
+eval/run_deepswe.py
+eval/sanity_check.py
+web/data/
+MODEL_CARD.md
+RESULTS.md
+
 # Environment & secrets
 .env
 .env.*
