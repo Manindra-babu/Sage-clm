@@ -1,5 +1,10 @@
 # Sage — System-1 Decision & Action-Routing API
 
+[![Request API Access](https://img.shields.io/badge/Request_API_Access-0ea5e9?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Manindra-babu/Sage-clm/issues/new?template=request_api_access.yml)
+![Parameters](https://img.shields.io/badge/Parameters-8B-10b981?style=for-the-badge)
+![Tool Routing](https://img.shields.io/badge/Tool_Routing-99.22%25-38bdf8?style=for-the-badge)
+![Agent Decisions](https://img.shields.io/badge/Multi--Step_Decisions-95.36%25-6366f1?style=for-the-badge)
+
 **Sage** is an **8B-parameter System-1 decision-making model** designed to pick the right action, tool, or next step from a set of candidate options in a single fast forward pass.
 
 Instead of generating slow token-by-token text, Sage scores every candidate action simultaneously with calibrated confidence and optional System-2 escalation (`SageRouter`).
@@ -9,9 +14,14 @@ Instead of generating slow token-by-token text, Sage scores every candidate acti
 ## Get Your Access & Use It in Your Project
 
 ### 1. Request an API Token
-1. Open the access form: **[Request API Access](https://github.com/Manindra-babu/Sage-clm/issues/new?template=request_api_access.yml)**
-2. Fill in your **name**, **contact email**, and **project use case**.
-3. Once your request is approved, your personal API token (`sage_sk_...`) and active endpoint URL will be sent to your email.
+
+> [!TIP]
+> **Want to use Sage in your app or agent?** Click the button below to submit your use case — once approved, your personal API token (`sage_sk_...`) and endpoint URL will be sent to your email.
+>
+> [![Request API Access](https://img.shields.io/badge/🚀_Request_API_Access-10b981?style=for-the-badge)](https://github.com/Manindra-babu/Sage-clm/issues/new?template=request_api_access.yml)
+
+1. Click **Request API Access** above and fill in your **name**, **contact email**, and **project use case**.
+2. Once approved, you will receive your personal API token (`sage_sk_...`) and active endpoint URL by email.
 
 ### 2. Set Up Your Token in Your Project
 
