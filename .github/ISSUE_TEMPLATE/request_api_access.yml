@@ -2,6 +2,7 @@ name: Request API Access
 description: Request an API token to use Sage's System-1 decision-making endpoint in your project.
 title: "[API Access]: <Your Name / Project>"
 labels: ["api-access"]
+assignees: ["Manindra-babu"]
 body:
   - type: markdown
     attributes:
