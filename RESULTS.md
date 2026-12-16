@@ -19,5 +19,5 @@
 ## 3. Inference Speed & Latency on NVIDIA B200 (Step 5)
 - **`Sage` heads only (`B=1, K=4`):** **`0.224 ms / decision`**
 - **`Sage` heads only (`B=1, K=16`):** **`0.233 ms / decision`**
-- **End-to-end (`Qwen3-8B` `512`-token state + `Sage` heads, `K=4` pre-embedded options):** **`17.40 ms / decision`** (~57.5 decisions/sec)
-- **`Qwen3-8B` backbone throughput (`B=32, L=512, bf16`):** **`55,881 tokens/sec`**
+- **End-to-end (8B backbone `512`-token state + `Sage` heads, `K=4` pre-embedded options):** **`17.40 ms / decision`** (~57.5 decisions/sec)
+- **8B backbone throughput (`B=32, L=512, bf16`):** **`55,881 tokens/sec`**

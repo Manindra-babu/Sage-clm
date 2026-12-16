@@ -1,6 +1,6 @@
 # Sage — System-1 Contrastive Decision Model
 
-**Sage** is a fast **System-1 decision-making and action-routing model** built on `Qwen/Qwen3-8B` with dual contrastive projection heads (`state_head`, `action_head`), optional LoRA fine-tuning, and a confidence-gated System-2 escalation router (`SageRouter`).
+**Sage** is a fast **System-1 decision-making and action-routing model** built on an **8B-parameter transformer backbone** with dual contrastive projection heads (`state_head`, `action_head`), optional LoRA fine-tuning, and a confidence-gated System-2 escalation router (`SageRouter`).
 
 Given a state (user query, tool context, or multi-turn agent trajectory) and a set of candidate actions, Sage scores every candidate in a single bi-encoder forward pass using symmetric InfoNCE contrastive alignment—delivering high-accuracy System-1 decisions without autoregressive token generation.
 
@@ -8,7 +8,7 @@ Given a state (user query, tool context, or multi-turn agent trajectory) and a s
 
 ## Key Results
 
-| Benchmark | Frozen `Qwen3-8B` | Sage Heads Only | Sage + LoRA | Eval Set |
+| Benchmark | Frozen 8B Backbone | Sage Heads Only | Sage + LoRA | Eval Set |
 | :--- | :---: | :---: | :---: | :--- |
 | **Tool / API Selection (`K=2..10`)** | `63.62%` | `92.02%` | **`99.22%`** | `n = 514` |
 | **Multi-Step Agent Trajectories (`K=16` dup-masked)** | — | `42.34%` | **`95.36%`** (`100.0%` Top-5, `0.9758` MRR) | `n = 496` (16 envs) |
@@ -20,7 +20,7 @@ Given a state (user query, tool context, or multi-turn agent trajectory) and a s
 
 ## Architecture
 
-- **Backbone:** `Qwen/Qwen3-8B` (`~7.57B` parameters without `lm_head`, 4096-d last-token L2-normalized embeddings; frozen during base pre/mid/post stages and adapted with PEFT LoRA for domain specialization)
+- **Backbone:** 8B-parameter transformer encoder (`~7.57B` active encoder parameters without `lm_head`, 4096-d last-token L2-normalized embeddings; frozen during base pre/mid/post stages and adapted with PEFT LoRA for domain specialization)
 - **State Head (`model/state_fn.py`):** `4096 → 1536 (GELU) → 1536 (LayerNorm + GELU) → 512` → L2-normalized (`9.44M` params)
 - **Action Head (`model/action_fn.py`):** `4096 → 1536 (GELU) → 1536 (LayerNorm + GELU) → 512` → L2-normalized (`9.44M` params)
 - **Parameter Summary:**
