@@ -1,0 +1,11 @@
+torch==2.11.0
+numpy==2.5.3
+pyarrow==25.0.1
+huggingface_hub==1.33.0
+hf_transfer==0.1.9
+tensorboard==2.19.0
+PyYAML==6.0.3
+pytest==9.1.1
+transformers==5.18.0
+requests==2.32.3
+websocket-client==1.8.0

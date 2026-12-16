@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sage — Decision Tester</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark">S</div>
+      <div>
+        <h1>Sage Decision Tester</h1>
+        <p class="subtitle">Give Sage a situation and choices — see what it decides</p>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; align-items:center;">
+      <a class="btn-ghost" style="text-decoration:none; color:#38bdf8;" href="dino.html">🦖 Try Dino Game</a>
+      <div class="status-pill" id="liveStatus">
+        <span class="status-dot"></span>
+        <span id="liveText">Connecting...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: Clean Example Scenarios -->
+    <aside class="card sidebar">
+      <div class="sidebar-head">
+        <h2>Examples</h2>
+        <button class="btn-ghost" id="newCustomBtn">+ Custom</button>
+      </div>
+      <div class="examples-list" id="examplesList"></div>
+    </aside>
+
+    <!-- Right: Clean Interactive Decision Tester -->
+    <section class="tester-col">
+      <div class="card">
+        <div class="field">
+          <label for="situationInput">Situation / Question</label>
+          <textarea id="situationInput" rows="3" placeholder="Describe what needs to be decided..."></textarea>
+        </div>
+
+        <div class="field">
+          <div class="choices-head">
+            <label>Possible Choices</label>
+            <button class="btn-ghost small-btn" id="addChoiceBtn">+ Add choice</button>
+          </div>
+          <div class="choices-editor" id="choicesEditor"></div>
+        </div>
+
+        <div class="actions-bar">
+          <button class="btn-primary" id="askSageBtn">Ask Sage</button>
+          <span class="muted small" id="actionHint">Select an example or write your own, then click Ask Sage.</span>
+        </div>
+      </div>
+
+      <!-- Result Card -->
+      <div class="card result-card hidden" id="resultCard">
+        <div class="result-top">
+          <div>
+            <div class="result-label">Sage's Decision</div>
+            <div class="result-choice" id="resultChoice">—</div>
+          </div>
+          <div class="result-meta mono">
+            <div class="conf-box">
+              <span class="meta-k">Confidence</span>
+              <strong id="resultConf">—</strong>
+            </div>
+            <div class="conf-box">
+              <span class="meta-k">Time</span>
+              <strong id="resultTime">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="ranked-title">All Choices Ranked</div>
+        <div class="ranked-list" id="rankedList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="data/eval_export.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

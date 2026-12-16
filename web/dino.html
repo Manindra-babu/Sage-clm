@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sage — Dino Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .dino-wrap { max-width: 1120px; margin: 0 auto; padding: 8px 24px 48px; position: relative; z-index: 1; }
+    .dino-grid { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 18px; align-items: start; }
+    canvas { width: 100%; height: 280px; background: #090e18; border: 1px solid var(--border); border-radius: 12px; display: block; }
+    .controls-row { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+    .mode-pill { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 4px; }
+    .mode-btn { background: transparent; color: var(--muted); border: none; padding: 6px 12px; border-radius: 7px; font-size: 0.84rem; cursor: pointer; font-weight: 500; }
+    .mode-btn.active { background: rgba(56, 189, 248, 0.16); color: var(--cyan); }
+    .score-hud { margin-left: auto; font-size: 0.95rem; }
+    .nav-link { color: var(--cyan); text-decoration: none; font-size: 0.86rem; border: 1px solid rgba(56,189,248,0.3); padding: 6px 12px; border-radius: 8px; }
+    .nav-link:hover { background: rgba(56,189,248,0.1); }
+    .state-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 0.82rem; color: #cbd5e1; margin-bottom: 12px; }
+    @media (max-width: 900px) { .dino-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark">🦖</div>
+      <div>
+        <h1>Sage Plays Dino</h1>
+        <p class="subtitle">Test Sage making real-time Jump / Duck / Run decisions</p>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; align-items:center;">
+      <a class="nav-link" href="index.html">← Decision Tester</a>
+      <div class="status-pill" id="liveStatus">
+        <span class="status-dot"></span>
+        <span id="liveText">Connecting...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="dino-wrap">
+    <div class="dino-grid">
+      <div class="card">
+        <canvas id="dinoCanvas" width="680" height="280"></canvas>
+        <div class="controls-row">
+          <div class="mode-pill">
+            <button class="mode-btn active" id="modeAiBtn">Sage Autopilot</button>
+            <button class="mode-btn" id="modeHumanBtn">Human (Space / ↓)</button>
+          </div>
+          <button class="btn-primary" id="startBtn">Start Run</button>
+          <button class="btn-ghost" id="resetBtn">Reset</button>
+          <div class="score-hud mono">Score: <strong id="scoreVal" class="accent-emerald">0</strong></div>
+        </div>
+        <p class="muted small" style="margin:10px 0 0;" id="gameHint">
+          In Sage Autopilot, when an obstacle enters the decision zone, the game pauses briefly to get a real live decision from Sage, then executes it.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="sidebar-head">
+          <h2>Live Sage Decision</h2>
+          <span class="mono small accent-cyan" id="aiLatency">—</span>
+        </div>
+        <div class="state-box mono" id="aiState">Waiting for run to start...</div>
+        <div id="aiResult" class="hidden">
+          <div class="result-label">Chosen Move</div>
+          <div class="result-choice" id="aiChoice" style="margin-bottom:12px;">—</div>
+          <div class="ranked-list" id="aiRanked"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("dinoCanvas");
+    const ctx = canvas.getContext("2d");
+    const GROUND_Y = 225;
+
+    const ACTIONS = [
+      "JUMP: Jump up into the air to clear a ground cactus obstacle",
+      "DUCK: Crouch down low to pass safely underneath a high flying bird",
+      "RUN: Keep running straight ahead because the path is clear",
+    ];
+
+    let mode = "ai"; // "ai" | "human"
+    let running = false;
+    let pausedForAi = false;
+    let gameOver = false;
+    let score = 0;
+    let speed = 6.0;
+    let dino = { x: 68, y: GROUND_Y - 44, w: 36, h: 44, vy: 0, jumping: false, ducking: false, duckTimer: 0 };
+    let obstacles = [];
+    let nextSpawn = 40;
+    let rafId = null;
+
+    const el = (id) => document.getElementById(id);
+
+    async function checkHealth() {
+      const pill = el("liveStatus"), txt = el("liveText");
+      try {
+        const r = await fetch("/api/health");
+        const j = await r.json();
+        if (j.live) {
+          pill.classList.add("online");
+          txt.textContent = "Live Model Ready";
+        } else {
+          pill.classList.remove("online");
+          txt.textContent = "Model Starting...";
+          setTimeout(checkHealth, 3500);
+        }
+      } catch {
+        pill.classList.remove("online");
+        txt.textContent = "Offline";
+      }
+    }
+
+    function resetGame() {
+      running = false;
+      pausedForAi = false;
+      gameOver = false;
+      score = 0;
+      speed = 6.0;
+      dino = { x: 68, y: GROUND_Y - 44, w: 36, h: 44, vy: 0, jumping: false, ducking: false, duckTimer: 0 };
+      obstacles = [];
+      nextSpawn = 25;
+      el("scoreVal").textContent = "0";
+      el("aiState").textContent = "Ready. Press Start Run!";
+      el("aiResult").classList.add("hidden");
+      draw();
+    }
+
+    function spawnObstacle() {
+      const isBird = Math.random() < 0.35 && score > 30;
+      if (isBird) {
+        obstacles.push({ type: "bird", x: canvas.width + 20, y: GROUND_Y - 68, w: 38, h: 26, decided: false });
+      } else {
+        const tall = Math.random() < 0.5;
+        const h = tall ? 46 : 32;
+        obstacles.push({ type: "cactus", x: canvas.width + 20, y: GROUND_Y - h, w: 22, h, decided: false });
+      }
+    }
+
+    function doJump() {
+      if (!dino.jumping) {
+        dino.vy = -12.6;
+        dino.jumping = true;
+        dino.ducking = false;
+      }
+    }
+
+    function doDuck() {
+      if (!dino.jumping) {
+        dino.ducking = true;
+        dino.duckTimer = 28;
+      }
+    }
+
+    async function askSageForObstacle(obs) {
+      pausedForAi = true;
+      const dist = Math.round(obs.x - (dino.x + dino.w));
+      const desc = obs.type === "cactus"
+        ? `A ground cactus (${obs.h}px tall) is ${dist}px directly ahead on the ground. Speed is ${speed.toFixed(1)}. What should the dinosaur do right now?`
+        : `A high flying pterodactyl bird is ${dist}px ahead at head height above the ground. Speed is ${speed.toFixed(1)}. What should the dinosaur do right now?`;
+
+      el("aiState").textContent = desc;
+      el("aiLatency").textContent = "Thinking...";
+
+      try {
+        const resp = await fetch("/api/decide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ state_text: desc, options: ACTIONS }),
+        });
+        const data = await resp.json();
+        const choice = data.choice || data.system1_choice || "";
+        el("aiResult").classList.remove("hidden");
+        el("aiChoice").textContent = choice.split(":")[0];
+        el("aiLatency").textContent = `${(data.confidence * 100).toFixed(1)}% · ${Math.round(data.latency_ms)} ms`;
+
+        el("aiRanked").innerHTML = Object.entries(data.probs || {}).map(([opt, p], i) => `
+          <div class="ranked-item ${i === 0 ? "winner" : ""}">
+            <div class="ranked-row">
+              <span>${opt.split(":")[0]}</span>
+              <strong class="mono">${(p * 100).toFixed(1)}%</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, p * 100)}%"></div></div>
+          </div>
+        `).join("");
+
+        if (choice.startsWith("JUMP")) doJump();
+        else if (choice.startsWith("DUCK")) doDuck();
+      } catch (e) {
+        el("aiLatency").textContent = "Error";
+      }
+      obs.decided = true;
+      pausedForAi = false;
+    }
+
+    function update() {
+      if (!running || gameOver || pausedForAi) return;
+
+      score += 0.25;
+      speed = Math.min(11, 6.0 + score * 0.004);
+      el("scoreVal").textContent = String(Math.floor(score));
+
+      // Dino physics
+      if (dino.jumping) {
+        dino.y += dino.vy;
+        dino.vy += 0.68;
+        if (dino.y >= GROUND_Y - 44) {
+          dino.y = GROUND_Y - 44;
+          dino.vy = 0;
+          dino.jumping = false;
+        }
+      }
+      if (dino.ducking) {
+        dino.duckTimer--;
+        if (dino.duckTimer <= 0) dino.ducking = false;
+      }
+
+      nextSpawn--;
+      if (nextSpawn <= 0) {
+        spawnObstacle();
+        nextSpawn = 55 + Math.floor(Math.random() * 45);
+      }
+
+      for (const obs of obstacles) {
+        obs.x -= speed;
+        const dist = obs.x - (dino.x + dino.w);
+        if (mode === "ai" && !obs.decided && dist <= 115 && dist > 30) {
+          askSageForObstacle(obs);
+          break;
+        }
+      }
+      obstacles = obstacles.filter((o) => o.x + o.w > -20);
+
+      // Collision check
+      const dh = dino.ducking ? 24 : 44;
+      const dy = dino.ducking ? GROUND_Y - 24 : dino.y;
+      for (const obs of obstacles) {
+        if (dino.x + 6 < obs.x + obs.w && dino.x + dino.w - 6 > obs.x && dy + 4 < obs.y + obs.h && dy + dh - 4 > obs.y) {
+          gameOver = true;
+          running = false;
+          el("aiState").textContent = `Collision! Final Score: ${Math.floor(score)}`;
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Ground line
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      ctx.lineTo(canvas.width, GROUND_Y);
+      ctx.stroke();
+
+      // Dino
+      const dh = dino.ducking ? 24 : 44;
+      const dy = dino.ducking ? GROUND_Y - 24 : dino.y;
+      ctx.fillStyle = gameOver ? "#fb7185" : "#34d399";
+      ctx.fillRect(dino.x, dy, dino.ducking ? 46 : dino.w, dh);
+      ctx.fillStyle = "#04111a";
+      ctx.fillRect(dino.x + (dino.ducking ? 34 : 24), dy + 6, 5, 5);
+
+      // Obstacles
+      for (const obs of obstacles) {
+        ctx.fillStyle = obs.type === "cactus" ? "#38bdf8" : "#fbbf24";
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+      }
+
+      if (pausedForAi) {
+        ctx.fillStyle = "rgba(56, 189, 248, 0.9)";
+        ctx.font = "600 14px Inter, sans-serif";
+        ctx.fillText("Asking Sage...", 280, 44);
+      } else if (gameOver) {
+        ctx.fillStyle = "#fb7185";
+        ctx.font = "700 22px Inter, sans-serif";
+        ctx.fillText("GAME OVER", 270, 120);
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      rafId = requestAnimationFrame(loop);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (mode !== "human") return;
+      if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); doJump(); }
+      if (e.code === "ArrowDown") { e.preventDefault(); doDuck(); }
+    });
+
+    el("modeAiBtn").addEventListener("click", () => {
+      mode = "ai";
+      el("modeAiBtn").classList.add("active");
+      el("modeHumanBtn").classList.remove("active");
+    });
+    el("modeHumanBtn").addEventListener("click", () => {
+      mode = "human";
+      el("modeHumanBtn").classList.add("active");
+      el("modeAiBtn").classList.remove("active");
+    });
+    el("startBtn").addEventListener("click", () => {
+      if (gameOver) resetGame();
+      running = true;
+    });
+    el("resetBtn").addEventListener("click", resetGame);
+
+    resetGame();
+    checkHealth();
+    loop();
+  </script>
+</body>
+</html>

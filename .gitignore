@@ -1,0 +1,20 @@
+# Checkpoints & large binary weights
+checkpoints/
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.npy
+*.parquet
+
+# Environment & secrets
+.env
+.env.*
+
+# Python & logs
+__pycache__/
+*.py[cod]
+*.log
+.pytest_cache/
+.venv/
+venv/
